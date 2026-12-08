@@ -2,6 +2,10 @@
 
 	<PropertyGroup>
 		<TargetFramework>net11.0-android</TargetFramework>
+		<!-- arm64 only (CONSTITUTION.md §3) -->
+		<RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+		<!-- Google's merger honours the tools:node="remove" entries in AndroidManifest.xml. -->
+		<AndroidManifestMerger>manifestmerger.jar</AndroidManifestMerger>
 
 		<OutputType>Exe</OutputType>
 		<RootNamespace>ObjectColor</RootNamespace>
@@ -44,6 +48,11 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+		<PackageReference Include="Microsoft.ML.OnnxRuntimeGenAI" Version="0.20.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Extraction.Core\Extraction.Core.csproj" />
 	</ItemGroup>
 
 </Project>
