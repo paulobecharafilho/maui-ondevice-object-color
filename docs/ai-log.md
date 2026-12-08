@@ -46,7 +46,7 @@ scripts/push-model.sh   # after the install; it stops the app, so reopen it
 
 An AI assistant (Claude Code) wrote the tests first, then the prompt, parser, grounding check, service, workflow and APK check.
 
-### Real model output with the first prompt (`7cadc8f`)
+### Real model output with the first version of the prompt
 
 Emulator (`Pixel_8_Pro_API_34`, Debug build), through `ExtractionService`:
 
@@ -70,7 +70,7 @@ The user asked what happens with unknown words. The first tests used a fake gene
 
 Fix: three more prompt examples (an adjective that is not a color, a compound color, a sentence with neither field) and a list of known color names in the core.
 
-`ORT_DISABLE_TELEMETRY=1 dotnet run eval/run.cs`, on the Mac with the same model files and the app's adapter ("before" is the same script against the `7cadc8f` core):
+`ORT_DISABLE_TELEMETRY=1 dotnet run eval/run.cs`, on the Mac with the same model files and the app's adapter ("before" is the same script against the core of the first version):
 
 | Set | Correct before | Correct after | Wrong colors before | Wrong colors after |
 |---|---|---|---|---|
