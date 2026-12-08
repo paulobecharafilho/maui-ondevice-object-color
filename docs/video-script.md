@@ -23,9 +23,10 @@ Before recording: emulator running, model pushed, **airplane mode on**, app fres
 - Tests use a fake generator: they prove the handling, not the model.
 - Real model score: tuning 20 to 27 of 35; held-out 8 to only 11 of 20, still 2 wrong colors. Some objects got worse.
 
-## 4. Left out (about 20 s)
+## 4. Left out (about 30 s)
 - In-app model download, cancel button, UI tests, physical device, better accuracy and a larger evaluation.
-- Say whether CI has run by the time of recording.
+- Next: structured output (JSON schema) to enforce the answer format; the Android package appears to lack it. It would not make the values right.
+- CI: unit tests and the Android build have passed on pull requests (check again before recording).
 
 ## 5. AI use (about 30 s)
 - Claude Code wrote most of it, from a constitution and spec, in reviewed slices.

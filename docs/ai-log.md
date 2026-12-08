@@ -90,7 +90,7 @@ A security review found that an invisible character or a rare letter could split
 
 - Runs on `ubuntu-24.04`, which ships the Android platform and JDK needed, so the workflow accepts no SDK license.
 - `scripts/check-apk.sh` fails the build if the APK declares a network permission or registers a telemetry initializer. Tried locally on the Release APK: it passes, and fails when the manifest removals are dropped.
-- The workflow itself has not run yet: nothing is pushed.
+- The workflow had not run when this was written, because nothing was pushed. It has passed on pull requests since.
 
 ## UI and README
 

@@ -130,7 +130,7 @@ It is one project, not a module per feature, so nothing but review stops a layer
 
 **Testing.** Tests were written before the code and use a fake generator: they prove parsing, grounding, the color check and screen behavior, **not model quality**. That gap hid the wrong colors at first. Model quality is now scored with `eval/run.cs`; the page, DI wiring and native inference were checked by hand on the emulator.
 
-**CI.** GitHub Actions on every push and pull request: unit tests, a Release Android build and the APK network check. It does not download the model. The workflow had not run when this was written.
+**CI.** GitHub Actions on every push and pull request: unit tests, a Release Android build and the APK network check. It does not download the model. Both jobs, unit tests and the Android build, have passed on pull requests.
 
 ## Switching runtimes
 
@@ -151,6 +151,7 @@ The services, use case, checks, view model and page stay as they are. The prompt
 - In-app model download; today the model is pushed with `adb`, so a Release build has no way to receive it.
 - A cancel button. The code passes a cancellation token, but nothing triggers it and it was not exercised on the device.
 - Better accuracy: compare other or larger models on a larger sentence set, with the object field first.
+- Structured output. Today only the prompt asks for JSON; constrained decoding with a JSON schema (guidance in `GeneratorParams`) would enforce the format during generation. From inspecting the binaries in `Microsoft.ML.OnnxRuntimeGenAI` 0.20.0, the Android arm64 native library appears to be built without guidance support (it carries the message "Guidance is unavailable in this build … Rebuild with use_guidance=true" and no `llguidance` strings), while the macOS arm64 library includes it. This was not executed on a device. Next step: use it once the Android package ships guidance, or build GenAI for Android with `use_guidance`. It would constrain the format of the answer, not make the values right, and an answer cut off at the 64 new-token limit could still be incomplete, so the parser, grounding and the color check stay.
 - UI tests, and a physical device run.
 - A corrupt (not just missing) model was not tested.
 - NuGet lock files and hash-pinned Python packages.
