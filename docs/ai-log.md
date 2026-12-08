@@ -80,7 +80,7 @@ Fix: three more prompt examples (an adjective that is not a color, a compound co
 - The held-out score is the honest one: a small model, often wrong. Both remaining wrong colors are shortened compounds ("pale pink" shown as `pink`).
 - Most misses are the object: the color word returned as the object (`burgundy` for "burgundy armchair"), the color or an adjective attached (`red bicycle`, `old guitar`), or left empty.
 - Some sentences that were right before are now wrong ("white fridge" now gives object `white fridge`).
-- The final prompt has not been run on the emulator in this change.
+- The final prompt had not been run on the emulator in that change; it was afterwards (see "After the color fix").
 
 ### Review
 
@@ -98,7 +98,7 @@ An AI assistant (Claude Code) wrote the view model tests first, then the view mo
 
 ### Checked on the emulator
 
-`Pixel_8_Pro_API_34`, airplane mode, Debug build installed with the README command: the three challenge sentences gave the expected fields; "???" showed the not-understood message; with the model folder renamed the app listed the missing files and kept running; Extract was disabled for blank input and while running. "hello there" still returns `hello` / `there`.
+`Pixel_8_Pro_API_34`, airplane mode, Debug build installed with the README command: the three challenge sentences gave the expected fields; "???" showed the not-understood message; with the model folder renamed the app listed the missing files and kept running; Extract was disabled for blank input and while running. "hello there" returned `hello` / `there` (fixed since).
 
 The sentences, the not-understood message and the missing-model message were repeated on the final build. The disabled-while-running state was observed before the last change to the view model; the discard of an outdated result is covered by a unit test only.
 
@@ -110,3 +110,9 @@ The sentences, the not-understood message and the missing-model message were rep
 ### Emulator trouble
 
 The first install failed after Android system services stopped responding under load; a reboot of the emulator fixed it. The cause was not investigated.
+
+### After the color fix
+
+Same emulator, airplane mode, Debug build of the final code: the three challenge sentences gave the expected fields; "I need a new laptop" gave `laptop` and no color; "hello there" showed the not-understood message (it returned `hello` / `there` in the checks above, made before the fix). "Show me the black shoes" gave `black shoes` and no color; "She wants a pale pink scarf" gave `scarf` / `pink`. The evaluation was rerun on the Mac with the same totals.
+
+Latency, measured with a temporary log around the generator call (not committed), six launches of three sentences each: first call including model load 4.1 to 19.8 s; later calls 1.0 to 2.4 s except one of 5.6 s and one of 33.3 s. The Mac's load average was between about 13 and 55 where sampled, so no comparison with the earlier, shorter prompt is possible.

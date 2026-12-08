@@ -8,7 +8,7 @@ A .NET MAUI Android app with one feature: type a short English sentence and a sm
 | I want a brown car | car | brown |
 | I want a car | car | *(empty)* |
 
-These are the results seen on an arm64 Android emulator in airplane mode.
+These are the results seen on an arm64 Android emulator in airplane mode. Beyond these sentences the model is often wrong: see [How good is it](#how-good-is-it).
 
 ## Run it
 
@@ -50,27 +50,51 @@ Weights are not in the repository. `scripts/build-model.sh` downloads [`Qwen/Qwe
 Model output is treated as untrusted text.
 
 1. **Input.** Blank sentences cannot be submitted. Sentences are limited to 500 characters.
-2. **Prompt.** The model is asked for JSON with exactly `object` and `color`, with two examples that are not the sentences above. Decoding is greedy, at most 64 new tokens.
+2. **Prompt.** The model is asked for JSON with exactly `object` and `color`, with five examples that are not the sentences above. Decoding is greedy, at most 64 new tokens.
 3. **Parsing.** The first valid JSON object in the answer wins; text around it is ignored. A missing, `null` or non-string value is empty.
 4. **Grounding.** A value is kept only if it appears in your sentence as whole words (ignoring case), and it is shown as you wrote it. A color the model invents is dropped.
-5. **Failures.** If both fields end up empty, the screen says the sentence was not understood. A missing model, or an error the runtime reports, shows a message; a native crash or the system killing the app for memory cannot be caught. Raw model text is never shown.
+5. **Color check.** A color is shown only if its last word is a known color name, so `navy blue` passes and `new` does not.
+6. **Failures.** If both fields end up empty, the screen says the sentence was not understood. A missing model, or an error the runtime reports, shows a message; a native crash or the system killing the app for memory cannot be caught. Raw model text is never shown.
 
-### Known weakness
+## How good is it
 
-Grounding proves that a word is in the sentence, **not that the model understood it**. `hello there` returns object `hello` and color `there`: both words are present, so both pass. A color vocabulary or a stronger model would reduce this; neither is done here.
+**Not very.** `eval/run.cs` runs the real model through the app's adapter and extraction service. A sentence counts as correct only if both fields match. "First version" is the earlier two-example prompt without the color check.
+
+| Set | Correct, first version | Correct, now | Wrong colors, first version | Wrong colors, now |
+|---|---|---|---|---|
+| Tuning (35 sentences, used to choose the fix) | 20 | 27 | 9 | 0 |
+| Held-out (20 sentences, not tuned on) | 8 | **11** | 4 | **2** |
+
+The held-out row is the honest one: **11 of 20, with 2 wrong colors**. The held-out sentences were written before their first run, though the git history cannot prove it. These are small sets run on a Mac, not a benchmark.
+
+```bash
+ORT_DISABLE_TELEMETRY=1 dotnet run eval/run.cs   # needs the model; CI does not run it
+```
+
+What goes wrong:
+
+- **Compound colors get shortened.** Both remaining held-out wrong colors: `dark blue` shown as `blue`, `pale pink` as `pink`.
+- **The object is the weak field.** It can be empty, be the color word (`burgundy` for "burgundy armchair"), or carry an adjective (`black shoes`, `old guitar`). Only the color is checked against a list.
+- **The fix made some objects worse.** "We are looking for a white fridge" now gives object `white fridge`, and "Give me an ochre vase" gives an empty object.
+- **Unlisted or invented colors are left empty**, by design.
 
 Other limits: synonyms and corrected spellings are rejected, hyphens and apostrophes separate words (`car` is found in `car-pet`), and only English with one object per sentence was considered.
 
+### Speed
+
+Debug build on the Pixel 8 Pro emulator above, airplane mode, timed around the generator call: the first sentence after opening the app, including model load, took 4 to 20 s; later ones usually 1 to 2.5 s, with single runs of 6 s and 33 s. The host computer was heavily loaded, so read these as rough.
+
 ## Decisions
 
-**Model.** A 0.5B instruct model in int4 is small enough to copy to a phone and answered the three sentences correctly. Permissive license. No other model was compared.
+**Model.** A 0.5B instruct model in int4 is small enough to copy to a phone and answers the three sentences correctly, but its wider accuracy is poor (above). Permissive license. No other model was compared.
 
 **Structure.**
 
 ```
 src/App/              MAUI host: the page, the runtime adapter, DI registration
-src/Extraction.Core/  Plain net11.0: contracts, prompt, parser, grounding, service, view model
+src/Extraction.Core/  Plain net11.0: contracts, prompt, parser, checks, service, view model
 tests/Extraction.Core.Tests/
+eval/                 Sentences and a script that score the real model
 ```
 
 Dependencies point from `App` to `Extraction.Core`, which references neither MAUI nor ONNX Runtime. So everything except the screen and native inference is testable on any machine. There are two seams: `ITextGenerator` (prompt in, text out) and `IExtractionService` (sentence in, result out). No further layers: the app has one feature.
@@ -79,7 +103,7 @@ Dependencies point from `App` to `Extraction.Core`, which references neither MAU
 
 **Offline by construction.** The GenAI and ONNX Runtime packages enable telemetry on Android by default and add the `INTERNET` permission. The app turns telemetry off, removes both telemetry initializers and removes the network permissions, in Debug and Release. `scripts/check-apk.sh` fails if they come back. Attaching a managed debugger may need `INTERNET` again; that was not tried.
 
-**Testing.** Tests were written before the code and use a fake generator: they prove parsing, grounding and screen behavior, **not model quality**. Model quality, the page and native inference were checked by hand on the emulator.
+**Testing.** Tests were written before the code and use a fake generator: they prove parsing, grounding, the color check and screen behavior, **not model quality**. That gap hid the wrong colors at first. Model quality is now scored with `eval/run.cs`; the page and native inference were checked by hand on the emulator.
 
 **CI.** GitHub Actions on every push and pull request: unit tests, a Release Android build and the APK network check. It does not download the model. The workflow had not run when this was written.
 
@@ -94,13 +118,13 @@ Task<string> GenerateAsync(string prompt, CancellationToken cancellationToken = 
 1. Add an implementation in `src/App/Inference/` (next to `OnnxGenAiTextGenerator`). It receives plain text, so it applies its model's chat format.
 2. Register it in `InferenceRegistration.RegisterInference`.
 
-The prompt, parser, grounding, view model and page stay as they are. What also belongs to the current runtime, and may need changes: the list of required files in `ModelFiles`, the two model scripts, the NuGet package and the telemetry entries in `AndroidManifest.xml`.
+The parser, checks, view model and page stay as they are. The prompt was tuned for this model, so score a new one with `eval/run.cs` (which includes the current adapter by path). What also belongs to the current runtime, and may need changes: the list of required files in `ModelFiles`, the two model scripts, the NuGet package and the telemetry entries in `AndroidManifest.xml`.
 
 ## Left out and next steps
 
 - In-app model download; today the model is pushed with `adb`, so a Release build has no way to receive it.
 - A cancel button. The code passes a cancellation token, but nothing triggers it and it was not exercised on the device.
-- Guarding against the weakness above, and a wider set of sentences to measure accuracy.
+- Better accuracy: compare other or larger models on a larger sentence set, with the object field first.
 - UI tests, and a physical device run.
 - A corrupt (not just missing) model was not tested.
 - NuGet lock files and hash-pinned Python packages.
@@ -119,5 +143,6 @@ Its output needed correction. The main cases:
 - The first model push script truncated files.
 - Two successive versions of the generation loop dropped, then duplicated, the last token.
 - Review found ways around the whole-word check (invisible characters, rare letters).
+- Passing tests suggested the extraction worked. They used a fake generator; a question from the author about unknown words led to scoring the real model, which showed color `new` for "I need a new laptop".
 
 More detail in [`docs/ai-log.md`](docs/ai-log.md).
