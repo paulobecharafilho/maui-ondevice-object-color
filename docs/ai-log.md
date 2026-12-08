@@ -41,3 +41,35 @@ scripts/push-model.sh   # after the install; it stops the app, so reopen it and 
 ### Known warning
 
 - `XA0141`: `libmat.so` inside the GenAI AAR is not 16 KB page aligned. Third-party binary; not fixed here.
+
+## Extraction core and CI
+
+An AI assistant (Claude Code) wrote the tests first, then the prompt, parser, grounding check, service, workflow and APK check.
+
+### Real model output with the final prompt
+
+Emulator (`Pixel_8_Pro_API_34`, Debug build), through `ExtractionService`:
+
+| Sentence | object | color | Time |
+|---|---|---|---|
+| I want a blue square | square | blue | 6.3 s (includes model load) |
+| I want a brown car | car | brown | 1.0 s |
+| I want a car | car | *(empty)* | 0.4 s |
+
+The prompt uses two examples that are not the challenge sentences, so the results above are not the model repeating them.
+
+### Observed on the Mac (same model files and chat format)
+
+- The model sometimes adds a stray closing brace (`{...}}`). The parser takes the first valid object.
+- Hyphens and apostrophes separate words: `car` counts as present in "car-pet".
+- **Grounding is not understanding.** "hello there" returned object `hello` and color `there`: both words are in the sentence, so both pass.
+
+### Review
+
+A security review found that an invisible character or a rare letter could split a word and pass the whole-word check, that input had no length limit (now 500 characters), and that the APK check would pass on empty tool output. All three fixed. Not done: NuGet lock files.
+
+### CI
+
+- Runs on `ubuntu-24.04`, which ships the Android platform and JDK needed, so the workflow accepts no SDK license.
+- `scripts/check-apk.sh` fails the build if the APK declares a network permission or registers a telemetry initializer. Tried locally on the Release APK: it passes, and fails when the manifest removals are dropped.
+- The workflow itself has not run yet: nothing is pushed.

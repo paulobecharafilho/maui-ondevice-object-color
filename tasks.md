@@ -10,9 +10,9 @@
 - [x] Generation verified on the emulator
 
 ## Slice 2: extraction core and CI
-- [ ] Failing tests for parser, grounding and service
-- [ ] Implementation
-- [ ] GitHub Actions workflow
+- [x] Failing tests for parser, grounding and service
+- [x] Implementation
+- [x] GitHub Actions workflow
 
 ## Slice 3: UI and README
 - [ ] ViewModel tests, then ViewModel and page

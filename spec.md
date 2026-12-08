@@ -51,6 +51,8 @@ Unit tests for AC-1 to AC-3 use a fake generator: they prove parsing and groundi
 ## Known limitations
 
 - The grounding check rejects synonyms or corrected spellings the model might produce.
+- Sentences over 500 characters (after trimming) are not understood.
+- Hyphens and apostrophes separate words, so `car` is found in `car-pet`.
 
 ## Open questions
 
