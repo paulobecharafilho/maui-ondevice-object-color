@@ -1,0 +1,26 @@
+# Build output
+bin/
+obj/
+TestResults/
+
+# Model weights: never committed (CONSTITUTION.md)
+models/
+*.onnx
+*.onnx.data
+*.safetensors
+
+# Python environments
+.venv/
+__pycache__/
+
+# IDE and local tool folders
+.vs/
+*.user
+*.suo
+.qodo/
+.github/modernize/
+.DS_Store
+
+# Android signing material
+*.keystore
+*.jks
