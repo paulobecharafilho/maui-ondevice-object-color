@@ -31,6 +31,7 @@ Anything listed as out of scope in `CONSTITUTION.md` §1, plus non-English input
 | FR-7 | While the model loads or runs, the UI stays responsive and shows progress. |
 | FR-8 | If the model files are missing, the app explains how to provide them instead of crashing. |
 | FR-9 | No network call is made for extraction. |
+| FR-10 | The color field shows only text that ends in a known color name. |
 
 ## Acceptance criteria
 
@@ -46,11 +47,13 @@ Anything listed as out of scope in `CONSTITUTION.md` §1, plus non-English input
 | AC-8 | Push or pull request | CI runs tests and an Android build | GitHub Actions |
 | AC-9 | Public repository | README covers running, model download, runtime switching, left out and next steps, AI usage; no weights committed | review |
 
-Unit tests for AC-1 to AC-3 use a fake generator: they prove parsing and grounding, not model quality. Model quality is checked on the emulator.
+Unit tests for AC-1 to AC-3 use a fake generator: they prove parsing and grounding, not model quality. Model quality is checked on the emulator and with `eval/run.cs`.
 
 ## Known limitations
 
 - The grounding check rejects synonyms or corrected spellings the model might produce.
+- Unlisted or invented colors are left empty. Words before the color name are not checked, and the model may drop them ("dark blue" shown as "blue").
+- Only the color is checked against a list. The object can be wrong: empty, a color, or color and object together.
 - Sentences over 500 characters (after trimming) are not understood.
 - Hyphens and apostrophes separate words, so `car` is found in `car-pet`.
 

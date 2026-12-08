@@ -46,7 +46,7 @@ scripts/push-model.sh   # after the install; it stops the app, so reopen it and 
 
 An AI assistant (Claude Code) wrote the tests first, then the prompt, parser, grounding check, service, workflow and APK check.
 
-### Real model output with the final prompt
+### Real model output with the first prompt (`7cadc8f`)
 
 Emulator (`Pixel_8_Pro_API_34`, Debug build), through `ExtractionService`:
 
@@ -62,7 +62,25 @@ The prompt uses two examples that are not the challenge sentences, so the result
 
 - The model sometimes adds a stray closing brace (`{...}}`). The parser takes the first valid object.
 - Hyphens and apostrophes separate words: `car` counts as present in "car-pet".
-- **Grounding is not understanding.** "hello there" returned object `hello` and color `there`: both words are in the sentence, so both pass.
+- **Grounding is not understanding.** "hello there" returned object `hello` and color `there`: both words are in the sentence, so both passed. Fixed below.
+
+### Wrong colors, found after the first commit
+
+The user asked what happens with unknown words. The first tests used a fake generator, so they proved parsing and grounding and said nothing about the model; only the three challenge sentences and a few others had been tried on it. On 35 sentences the real model scored 20, with 9 wrong colors ("I need a new laptop" gave color `new`).
+
+Fix: three more prompt examples (an adjective that is not a color, a compound color, a sentence with neither field) and a list of known color names in the core.
+
+`ORT_DISABLE_TELEMETRY=1 dotnet run eval/run.cs`, on the Mac with the same model files and the app's adapter ("before" is the same script against the `7cadc8f` core):
+
+| Set | Correct before | Correct after | Wrong colors before | Wrong colors after |
+|---|---|---|---|---|
+| Tuning (35, used to choose the fix) | 20 | 27 | 9 | 0 |
+| Held-out (20, written before the first run, not tuned on) | 8 | 11 | 4 | 2 |
+
+- The held-out score is the honest one: a small model, often wrong. Both remaining wrong colors are shortened compounds ("pale pink" shown as `pink`).
+- Most misses are the object: the color word returned as the object (`burgundy` for "burgundy armchair"), the color or an adjective attached (`red bicycle`, `old guitar`), or left empty.
+- Some sentences that were right before are now wrong ("white fridge" now gives object `white fridge`).
+- The final prompt has not been run on the emulator in this change.
 
 ### Review
 

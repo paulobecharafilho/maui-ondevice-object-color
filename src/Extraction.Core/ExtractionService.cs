@@ -17,6 +17,10 @@ public sealed class ExtractionService(ITextGenerator generator) : IExtractionSer
         var answer = await generator.GenerateAsync(ExtractionPrompt.For(text), cancellationToken).ConfigureAwait(false);
         var parsed = ModelAnswerParser.Parse(answer);
 
-        return new ExtractionResult(Grounding.Ground(parsed.Object, text), Grounding.Ground(parsed.Color, text));
+        var color = Grounding.Ground(parsed.Color, text);
+
+        return new ExtractionResult(
+            Grounding.Ground(parsed.Object, text),
+            ColorNames.EndsInColorName(color) ? color : string.Empty);
     }
 }

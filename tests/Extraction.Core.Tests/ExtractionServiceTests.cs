@@ -31,6 +31,28 @@ public sealed class ExtractionServiceTests
         Assert.Equal(new ExtractionResult("car", ""), await ExtractAsync("I want a car .", answer));
     }
 
+    [Theory]
+    [InlineData("I need a new laptop", "new")]
+    [InlineData("I want a periwinkle dress", "dress")]
+    [InlineData("hello there", "there")]
+    [InlineData("I want a blorple car", "blorple")] // invented, or simply not in the list
+    [InlineData("I want a red car", "red car")] // does not end in a color name
+    public async Task ExtractAsync_GroundedWordThatIsNotAColor_LeavesColorEmpty(string sentence, string color)
+    {
+        Assert.Equal("", (await ExtractAsync(sentence, $$"""{"color": "{{color}}"}""")).Color);
+    }
+
+    [Theory]
+    [InlineData("navy blue")]
+    [InlineData("light green")]
+    [InlineData("blue-green")]
+    [InlineData("Grey")]
+    [InlineData("periwinkle")]
+    public async Task ExtractAsync_ColorEndingInAKnownName_IsKept(string color)
+    {
+        Assert.Equal(color, (await ExtractAsync($"I want a {color} sofa", $$"""{"color": "{{color}}"}""")).Color);
+    }
+
     [Fact]
     public async Task ExtractAsync_UngroundedObject_LeavesOnlyObjectEmpty()
     {

@@ -60,7 +60,8 @@ Model output is untrusted text.
 1. The prompt asks for JSON with exactly `object` and `color`.
 2. The parser tolerates surrounding text and takes the first valid JSON object.
 3. **Grounding check:** a value is kept only if it appears in the user's sentence (case-insensitive, whole word). Otherwise it is empty.
-4. Unparseable output yields empty fields and a visible message. It never crashes and never shows raw model text as a result.
+4. **Color check:** a grounded `color` is kept only if its last word is a known color name ("navy blue" passes, "new" does not). Grounding proves a word is there, not that it is a color.
+5. Unparseable output yields empty fields and a visible message. It never crashes and never shows raw model text as a result.
 
 ## 6. Code rules
 
