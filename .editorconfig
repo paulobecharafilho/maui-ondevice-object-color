@@ -1,0 +1,52 @@
+root = true
+
+[*.{cs,xaml,csproj}]
+charset = utf-8
+
+[*.cs]
+indent_style = space
+indent_size = 4
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = true:warning
+
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = underscore_camel
+dotnet_naming_rule.private_fields.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+
+# Constants and static readonly fields are PascalCase. The more specific rules win.
+dotnet_naming_rule.constants.symbols = constants
+dotnet_naming_rule.constants.style = pascal
+dotnet_naming_rule.constants.severity = warning
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_rule.static_readonly.symbols = static_readonly
+dotnet_naming_rule.static_readonly.style = pascal
+dotnet_naming_rule.static_readonly.severity = warning
+dotnet_naming_symbols.static_readonly.applicable_kinds = field
+dotnet_naming_symbols.static_readonly.required_modifiers = static, readonly
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+[*.xaml]
+indent_style = space
+indent_size = 2
+
+# Files kept as the MAUI template wrote them.
+[src/App/{App.xaml.cs,AppShell.xaml.cs}]
+indent_style = tab
+
+[src/App/Platforms/**.cs]
+indent_style = tab
+
+[src/App/Resources/Styles/*.xaml]
+indent_size = 4
+
+[*.csproj]
+indent_style = space
+indent_size = 2
+
+[src/App/App.csproj]
+indent_style = tab

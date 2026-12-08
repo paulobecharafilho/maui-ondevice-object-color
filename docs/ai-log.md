@@ -19,7 +19,7 @@ An AI assistant (Claude Code) wrote the scripts, the `ITextGenerator` seam, the 
 
 ```bash
 scripts/build-model.sh
-dotnet build src/App -t:Run -p:EmbedAssembliesIntoApk=true
+dotnet build src/App -f net11.0-android -t:Run -p:EmbedAssembliesIntoApk=true
 scripts/push-model.sh   # after the install; it stops the app, so reopen it
 ```
 
@@ -116,3 +116,21 @@ The first install failed after Android system services stopped responding under 
 Same emulator, airplane mode, Debug build of the final code: the three challenge sentences gave the expected fields; "I need a new laptop" gave `laptop` and no color; "hello there" showed the not-understood message (it returned `hello` / `there` in the checks above, made before the fix). "Show me the black shoes" gave `black shoes` and no color; "She wants a pale pink scarf" gave `scarf` / `pink`. The evaluation was rerun on the Mac with the same totals.
 
 Latency, measured with a temporary log around the generator call (not committed), six launches of three sentences each: first call including model load 4.1 to 19.8 s; later calls 1.0 to 2.4 s except one of 5.6 s and one of 33.3 s. The Mac's load average was between about 13 and 55 where sampled, so no comparison with the earlier, shorter prompt is possible.
+
+## Feature folders
+
+### The AI's structure was rejected
+
+The assistant had put the logic in a separate `Extraction.Core` project, with all files side by side. The user rejected it: the code looked mixed, with no folders for pages, view models, use cases, services or interfaces, and they preferred a feature folder inside the app to another module. The assistant then reorganized it into `src/App/Features/Ai/` and wrote the layering rules into `CONSTITUTION.md`.
+
+### Trade-off found on the way
+
+Adding plain `net11.0` to the app's target frameworks was not enough: restore evaluates every framework, so `dotnet test` failed (NETSDK1139) with the Android workload hidden. The assistant stopped and reported two options; another AI session coordinating the work chose the `UnitTestsOnly=true` flag over requiring the workload for tests.
+
+### Caught in review
+
+The `models/` ignore rule, meant for the weights, also matched `Features/Ai/Models/` on the Mac's case-insensitive file system. A new file there was never staged, so the commit would not have built, while every local check passed because it ran on the working tree. The rule is now anchored to the root, and the build is repeated from an export of what is staged.
+
+### Checked after the move
+
+Same emulator, airplane mode, Debug build installed with the README command: the three challenge sentences gave the expected fields; "I need a new laptop" gave `laptop` and no color; "hello there" showed the not-understood message; with the model folder renamed the app listed the missing files and kept running; during a first run the indicator showed and Extract was disabled. The Release APK has the same manifest, permissions and file list as one built from the commit before the move. The emulator first showed "not responding" system dialogs and had to be rebooted.

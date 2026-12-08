@@ -39,6 +39,15 @@ Contract for `spec.md`, under `CONSTITUTION.md`. Time box: 3 hours.
 - ViewModel tests first (blank input, busy state, failure message, missing model). The ViewModel lives in `Extraction.Core` so it is testable without MAUI (`CONSTITUTION.md` §4).
 - README and `docs/ai-log.md`.
 
+## Slice 4: feature folders (added after slice 3, on the user's request)
+
+Branch `refactor/feature-folders`. Behavior unchanged.
+
+- Merge `Extraction.Core` into the app as `src/App/Features/Ai/`, with one folder per layer (`CONSTITUTION.md` §4); tests move to `tests/App.Tests/`.
+- Split the sentence rules into `ExtractObjectColorUseCase`; add `IsBusy` to the ViewModel (test first).
+- `App.csproj` targets `net11.0-android;net11.0`; `-p:UnitTestsOnly=true` keeps tests free of the Android workload.
+- Slices 1 to 3 above describe the layout as it was when they were built.
+
 ## Gates per slice
 
 TDD, Manager, QA, Red Team, Code Review, commit. Outputs kept short; one round expected. Then a final stack review, and only then push.

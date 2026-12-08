@@ -19,6 +19,12 @@
 - [x] Acceptance criteria checked on the emulator
 - [x] README and AI log
 
+## Slice 4: feature folders
+- [x] `Features/Ai/` layers; `Extraction.Core` removed
+- [x] `IsBusy` tests, then implementation
+- [x] CI, eval script and documents updated
+- [x] Behavior checked on the emulator
+
 ## Delivery
 - [ ] Final stack review
 - [ ] Public repository and stack submitted

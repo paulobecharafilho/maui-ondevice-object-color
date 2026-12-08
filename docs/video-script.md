@@ -11,8 +11,9 @@ Before recording: emulator running, model pushed, **airplane mode on**, app fres
 
 ## 2. Choices (about 60 s)
 - Qwen2.5 0.5B, int4, CPU, ONNX Runtime GenAI. Small, permissive license, no other model compared.
-- `App` depends on `Extraction.Core`; the core has no MAUI or ONNX reference, so it is testable anywhere.
-- `ITextGenerator` is the only runtime seam: show the interface and its registration.
+- Structure, on purpose: show `Features/Ai/`. Clean Architecture with MVVM, dependencies pointing inward, interfaces between layers. It is how I like to structure a project.
+- Its cost: more folders and types than one feature needs. Its benefit: a new feature is a new folder under `Features/` with the same shape.
+- `ITextGenerator` is the only runtime seam: show the interface and `RegisterProviders`.
 - Telemetry and network permissions removed; a script checks the APK.
 
 ## 3. Parsing and failures (about 45 s)
@@ -27,6 +28,7 @@ Before recording: emulator running, model pushed, **airplane mode on**, app fres
 - Say whether CI has run by the time of recording.
 
 ## 5. AI use (about 30 s)
-- Claude Code wrote most of it, from a constitution and spec, in three reviewed slices.
+- Claude Code wrote most of it, from a constitution and spec, in reviewed slices.
+- I rejected its first structure (a separate core project) and asked for feature folders.
 - Where it was wrong: telemetry enabled by the package, ignored manifest removals, truncated model push, last-token bug, and tests with a fake model that hid wrong colors.
 - Add your own view: what you decided, checked or would do differently.

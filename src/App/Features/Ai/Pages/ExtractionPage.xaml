@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewModels="clr-namespace:ObjectColor.Features.Ai.ViewModels"
+             x:Class="ObjectColor.Features.Ai.Pages.ExtractionPage"
+             x:DataType="viewModels:ExtractionViewModel"
+             Title="Object and color">
+
+  <ContentPage.Resources>
+    <Style TargetType="VerticalStackLayout" Class="PageContent">
+      <Setter Property="Padding" Value="24" />
+      <Setter Property="Spacing" Value="16" />
+    </Style>
+    <Style TargetType="Label" Class="FieldCaption">
+      <Setter Property="FontAttributes" Value="Bold" />
+    </Style>
+    <Style TargetType="Label" Class="FieldValue">
+      <Setter Property="FontSize" Value="24" />
+    </Style>
+  </ContentPage.Resources>
+
+  <ScrollView>
+    <VerticalStackLayout StyleClass="PageContent">
+      <Entry Text="{Binding Sentence}"
+             Placeholder="I want a blue square"
+             MaxLength="{x:Static viewModels:ExtractionViewModel.MaxSentenceLength}"
+             ReturnType="Go"
+             ReturnCommand="{Binding ExtractCommand}"
+             IsReadOnly="{Binding IsBusy}" />
+
+      <Button Text="Extract" Command="{Binding ExtractCommand}" />
+
+      <ActivityIndicator IsRunning="{Binding IsBusy}"
+                         IsVisible="{Binding IsBusy}" />
+
+      <Label Text="object" StyleClass="FieldCaption" />
+      <Label Text="{Binding Object}" StyleClass="FieldValue" AutomationId="ObjectValue" />
+
+      <Label Text="color" StyleClass="FieldCaption" />
+      <Label Text="{Binding Color}" StyleClass="FieldValue" AutomationId="ColorValue" />
+
+      <Label Text="{Binding Message}" />
+    </VerticalStackLayout>
+  </ScrollView>
+
+</ContentPage>

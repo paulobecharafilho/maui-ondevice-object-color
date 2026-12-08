@@ -27,17 +27,19 @@ cd maui-ondevice-object-color
 scripts/build-model.sh
 
 # 2. Install and start the app on the running emulator (Debug build)
-dotnet build src/App -t:Run -p:EmbedAssembliesIntoApk=true
+dotnet build src/App -f net11.0-android -t:Run -p:EmbedAssembliesIntoApk=true
 
 # 3. Copy the model into the app, then open the app again
 scripts/push-model.sh
 ```
 
-Unit tests need neither Android nor the model:
+Unit tests need no Android toolchain and no model:
 
 ```bash
-dotnet test tests/Extraction.Core.Tests
+dotnet test tests/App.Tests -p:UnitTestsOnly=true
 ```
+
+The flag drops the app's Android target framework. Without it, restore needs the Android workload.
 
 ### Getting the model
 
@@ -46,6 +48,20 @@ Weights are not in the repository. `scripts/build-model.sh` downloads [`Qwen/Qwe
 `scripts/push-model.sh` copies it into the app's private storage with `adb`. It needs the Debug build installed first (it uses `run-as`), stops the app, and expects a single connected device. Uninstalling the app deletes the model. If it is missing, the app says so and names the missing files.
 
 ## How a sentence becomes two fields
+
+```mermaid
+flowchart TD
+    sentence["Typed sentence"] --> ui["ExtractionPage and ExtractionViewModel"]
+    ui --> useCase["ExtractObjectColorUseCase<br/>trim, length limit"]
+    useCase -- "blank or too long" --> check
+    useCase --> service["ExtractionService<br/>builds the prompt"]
+    service --> provider["ITextGenerator<br/>on-device model"]
+    provider -- "raw text" --> rules["ExtractionService<br/>parse, grounding, color check"]
+    rules --> check{"Both fields empty?"}
+    check -- "no" --> fields["object and color<br/>one of them may be empty"]
+    check -- "yes" --> unknown["Empty fields and<br/>'not understood' message"]
+    provider -- "model missing or runtime error" --> failure["Empty fields and<br/>a message"]
+```
 
 Model output is treated as untrusted text.
 
@@ -58,7 +74,7 @@ Model output is treated as untrusted text.
 
 ## How good is it
 
-**Not very.** `eval/run.cs` runs the real model through the app's adapter and extraction service. A sentence counts as correct only if both fields match. "First version" is the earlier two-example prompt without the color check.
+**Not very.** `eval/run.cs` runs the real model through the app's adapter, use case and extraction service. A sentence counts as correct only if both fields match. "First version" is the earlier two-example prompt without the color check.
 
 | Set | Correct, first version | Correct, now | Wrong colors, first version | Wrong colors, now |
 |---|---|---|---|---|
@@ -68,7 +84,7 @@ Model output is treated as untrusted text.
 The held-out row is the honest one: **11 of 20, with 2 wrong colors**. The held-out sentences were written before their first run, though the git history cannot prove it. These are small sets run on a Mac, not a benchmark.
 
 ```bash
-ORT_DISABLE_TELEMETRY=1 dotnet run eval/run.cs   # needs the model; CI does not run it
+ORT_DISABLE_TELEMETRY=1 dotnet run eval/run.cs   # needs the model and the Android workload; CI does not run it
 ```
 
 What goes wrong:
@@ -91,19 +107,28 @@ Debug build on the Pixel 8 Pro emulator above, airplane mode, timed around the g
 **Structure.**
 
 ```
-src/App/              MAUI host: the page, the runtime adapter, DI registration
-src/Extraction.Core/  Plain net11.0: contracts, prompt, parser, checks, service, view model
-tests/Extraction.Core.Tests/
-eval/                 Sentences and a script that score the real model
+src/App/                      one MAUI project: host, Platforms, Resources
+  Features/Ai/
+    Pages/ ViewModels/        the screen and its state
+    UseCases/                 rules on the typed sentence
+    Services/                 prompt, parsing, mapping to the result DTO
+    Providers/                ITextGenerator, ONNX Runtime GenAI, model files
+    Models/                   grounding and color rules
+    Dto/ Exceptions/
+    AiRegistration.cs         the feature's DI entry point
+tests/App.Tests/Features/Ai/  mirrors the feature folders
+eval/                         sentences and a script that score the real model
 ```
 
-Dependencies point from `App` to `Extraction.Core`, which references neither MAUI nor ONNX Runtime. So everything except the screen and native inference is testable on any machine. There are two seams: `ITextGenerator` (prompt in, text out) and `IExtractionService` (sentence in, result out). No further layers: the app has one feature.
+The folder layout is a deliberate choice that shows how the author likes to structure a project: Clean Architecture with MVVM, organized by feature. Dependencies point inward (Pages and ViewModels → UseCases → Services → Providers; Models depend on nothing), each layer is reached through an interface, and the ViewModel only sees DTOs. The cost is real: this is more folders and types than one feature needs, and the use case does little beyond checking the input. The benefit is that a new feature is a new folder under `Features/` with the same shape and one registration call. The rules are in [`CONSTITUTION.md`](CONSTITUTION.md).
+
+It is one project, not a module per feature, so nothing but review stops a layer from reaching the wrong way. `App.csproj` also targets plain `net11.0`, without the host, pages, DI wiring and runtime adapter, which keeps the rest testable without Android. The price: a machine without the Android workload has to pass `-p:UnitTestsOnly=true`, and platform-bound files are listed by hand in the project file.
 
 **Tooling.** ONNX Runtime GenAI 0.20.0 (it runs the token loop and tokenizer), CommunityToolkit.Mvvm, xUnit and NSubstitute. Android only.
 
 **Offline by construction.** The GenAI and ONNX Runtime packages enable telemetry on Android by default and add the `INTERNET` permission. The app turns telemetry off, removes both telemetry initializers and removes the network permissions, in Debug and Release. `scripts/check-apk.sh` fails if they come back. Attaching a managed debugger may need `INTERNET` again; that was not tried.
 
-**Testing.** Tests were written before the code and use a fake generator: they prove parsing, grounding, the color check and screen behavior, **not model quality**. That gap hid the wrong colors at first. Model quality is now scored with `eval/run.cs`; the page and native inference were checked by hand on the emulator.
+**Testing.** Tests were written before the code and use a fake generator: they prove parsing, grounding, the color check and screen behavior, **not model quality**. That gap hid the wrong colors at first. Model quality is now scored with `eval/run.cs`; the page, DI wiring and native inference were checked by hand on the emulator.
 
 **CI.** GitHub Actions on every push and pull request: unit tests, a Release Android build and the APK network check. It does not download the model. The workflow had not run when this was written.
 
@@ -115,10 +140,11 @@ Dependencies point from `App` to `Extraction.Core`, which references neither MAU
 Task<string> GenerateAsync(string prompt, CancellationToken cancellationToken = default);
 ```
 
-1. Add an implementation in `src/App/Inference/` (next to `OnnxGenAiTextGenerator`). It receives plain text, so it applies its model's chat format.
-2. Register it in `InferenceRegistration.RegisterInference`.
+1. Add an implementation in `src/App/Features/Ai/Providers/` (next to `OnnxGenAiTextGenerator`). It receives plain text, so it applies its model's chat format.
+2. Register it in `AiRegistration.RegisterProviders`.
+3. If it needs Android or a package referenced only for Android, add its file to the `net11.0` exclusions in `App.csproj`.
 
-The parser, checks, view model and page stay as they are. The prompt was tuned for this model, so score a new one with `eval/run.cs` (which includes the current adapter by path). What also belongs to the current runtime, and may need changes: the list of required files in `ModelFiles`, the two model scripts, the NuGet package and the telemetry entries in `AndroidManifest.xml`.
+The services, use case, checks, view model and page stay as they are. The prompt was tuned for this model, so score a new one with `eval/run.cs` (which includes the current adapter by path). What also belongs to the current runtime, and may need changes: the list of required files in `ModelFiles`, the two model scripts, the NuGet package and the telemetry entries in `AndroidManifest.xml`.
 
 ## Left out and next steps
 
@@ -134,7 +160,7 @@ The parser, checks, view model and page stay as they are. The prompt was tuned f
 
 ## How AI was used
 
-An AI coding assistant (Claude Code) wrote most of the code, tests, scripts and documentation, within rules and a spec kept in the repository (`CONSTITUTION.md`, `spec.md`, `plan.md`, `tasks.md`). Work was split into three slices, each with test-first development and separate security and code review passes by AI agents.
+An AI coding assistant (Claude Code) wrote most of the code, tests, scripts and documentation, within rules and a spec kept in the repository (`CONSTITUTION.md`, `spec.md`, `plan.md`, `tasks.md`). Work was split into slices, each test-first with separate review passes by AI agents. The feature-folder layout came last: the author rejected the structure the AI had proposed (a separate core project) and asked for this one.
 
 Its output needed correction. The main cases:
 

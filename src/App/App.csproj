@@ -1,18 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net11.0-android</TargetFramework>
+		<!-- net11.0 holds everything except the screen and native inference, so unit tests run without Android. -->
+		<TargetFrameworks>net11.0-android;net11.0</TargetFrameworks>
+		<!-- Restore evaluates every framework above, so a machine without the Android workload passes -p:UnitTestsOnly=true. -->
+		<TargetFrameworks Condition="'$(UnitTestsOnly)' == 'true'">net11.0</TargetFrameworks>
+		<RootNamespace>ObjectColor</RootNamespace>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<!-- arm64 only (CONSTITUTION.md §3) -->
 		<RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
 		<!-- Google's merger honours the tools:node="remove" entries in AndroidManifest.xml. -->
 		<AndroidManifestMerger>manifestmerger.jar</AndroidManifestMerger>
 
 		<OutputType>Exe</OutputType>
-		<RootNamespace>ObjectColor</RootNamespace>
 		<UseMaui>true</UseMaui>
 		<SingleProject>true</SingleProject>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
 
 		<!-- Display name -->
 		<ApplicationTitle>Object Color</ApplicationTitle>
@@ -24,10 +31,14 @@
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+	</ItemGroup>
+
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
 
@@ -36,15 +47,15 @@
 
 		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\*" />
-	</ItemGroup>
 
-	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.ML.OnnxRuntimeGenAI" Version="0.20.0" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<ProjectReference Include="..\Extraction.Core\Extraction.Core.csproj" />
+	<!-- Platform code stays out of the net11.0 build: pages, host, DI wiring and runtime adapters. -->
+	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+		<Compile Remove="App.xaml.cs;AppShell.xaml.cs;MauiProgram.cs;Platforms\**" />
+		<Compile Remove="Features\*\Pages\**;Features\*\*Registration.cs;Features\Ai\Providers\OnnxGenAiTextGenerator.cs" />
 	</ItemGroup>
 
 </Project>
