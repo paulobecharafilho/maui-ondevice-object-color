@@ -20,7 +20,7 @@ An AI assistant (Claude Code) wrote the scripts, the `ITextGenerator` seam, the 
 ```bash
 scripts/build-model.sh
 dotnet build src/App -t:Run -p:EmbedAssembliesIntoApk=true
-scripts/push-model.sh   # after the install; it stops the app, so reopen it and tap "Run generation probe"
+scripts/push-model.sh   # after the install; it stops the app, so reopen it
 ```
 
 ### Measured on the emulator
@@ -91,3 +91,22 @@ A security review found that an invisible character or a rare letter could split
 - Runs on `ubuntu-24.04`, which ships the Android platform and JDK needed, so the workflow accepts no SDK license.
 - `scripts/check-apk.sh` fails the build if the APK declares a network permission or registers a telemetry initializer. Tried locally on the Release APK: it passes, and fails when the manifest removals are dropped.
 - The workflow itself has not run yet: nothing is pushed.
+
+## UI and README
+
+An AI assistant (Claude Code) wrote the view model tests first, then the view model, page, README and video outline.
+
+### Checked on the emulator
+
+`Pixel_8_Pro_API_34`, airplane mode, Debug build installed with the README command: the three challenge sentences gave the expected fields; "???" showed the not-understood message; with the model folder renamed the app listed the missing files and kept running; Extract was disabled for blank input and while running. "hello there" still returns `hello` / `there`.
+
+The sentences, the not-understood message and the missing-model message were repeated on the final build. The disabled-while-running state was observed before the last change to the view model; the discard of an outdated result is covered by a unit test only.
+
+### Where the output had to be corrected
+
+- An accessibility description on the input replaced its text in the Android view tree. Found while driving the emulator; removed.
+- Security review: editing the sentence during a run could leave the old result under the new text; only the read-only input prevented it. The view model now discards it.
+
+### Emulator trouble
+
+The first install failed after Android system services stopped responding under load; a reboot of the emulator fixed it. The cause was not investigated.

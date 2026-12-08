@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using ObjectColor.Inference;
 
 namespace ObjectColor;
@@ -17,11 +16,8 @@ public static class MauiProgram
 			});
 
 		builder.Services.RegisterInference();
-		builder.Services.AddTransient<MainPage>();
-
-#if DEBUG
-		builder.Logging.AddDebug();
-#endif
+		builder.Services.RegisterExtraction();
+		builder.Services.RegisterScreens();
 
 		return builder.Build();
 	}

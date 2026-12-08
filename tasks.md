@@ -15,9 +15,9 @@
 - [x] GitHub Actions workflow
 
 ## Slice 3: UI and README
-- [ ] ViewModel tests, then ViewModel and page
-- [ ] Acceptance criteria checked on the emulator
-- [ ] README and AI log
+- [x] ViewModel tests, then ViewModel and page
+- [x] Acceptance criteria checked on the emulator
+- [x] README and AI log
 
 ## Delivery
 - [ ] Final stack review

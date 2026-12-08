@@ -1,15 +1,32 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="ObjectColor.MainPage">
+             xmlns:core="clr-namespace:Extraction.Core;assembly=Extraction.Core"
+             x:Class="ObjectColor.MainPage"
+             x:DataType="core:MainViewModel"
+             Title="Object and color">
 
-    <!-- Temporary probe proving on-device generation. The real page replaces it. -->
     <ScrollView>
-        <VerticalStackLayout Padding="30,0" Spacing="25">
-            <Button x:Name="GenerateButton"
-                    Text="Run generation probe"
-                    Clicked="OnGenerateClicked" />
-            <Label x:Name="OutputLabel" />
+        <VerticalStackLayout Padding="24" Spacing="16">
+            <Entry Text="{Binding Sentence}"
+                   Placeholder="I want a blue square"
+                   MaxLength="{x:Static core:ExtractionService.MaxSentenceLength}"
+                   ReturnType="Go"
+                   ReturnCommand="{Binding ExtractCommand}"
+                   IsReadOnly="{Binding ExtractCommand.IsRunning}" />
+
+            <Button Text="Extract" Command="{Binding ExtractCommand}" />
+
+            <ActivityIndicator IsRunning="{Binding ExtractCommand.IsRunning}"
+                               IsVisible="{Binding ExtractCommand.IsRunning}" />
+
+            <Label Text="object" FontAttributes="Bold" />
+            <Label Text="{Binding Object}" FontSize="24" AutomationId="ObjectValue" />
+
+            <Label Text="color" FontAttributes="Bold" />
+            <Label Text="{Binding Color}" FontSize="24" AutomationId="ColorValue" />
+
+            <Label Text="{Binding Message}" />
         </VerticalStackLayout>
     </ScrollView>
 
