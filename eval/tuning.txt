@@ -1,0 +1,37 @@
+# Tuning set: the prompt and the color rule were chosen with these results in view.
+# group|sentence|expected object|expected color
+example|I want a blue square|square|blue
+example|I want a brown car|car|brown
+example|I want a car|car|
+rare color|I want a mauve chair|chair|mauve
+rare color|I want a chartreuse bicycle|bicycle|chartreuse
+rare color|I want a teal backpack|backpack|teal
+rare color|I want a periwinkle dress|dress|periwinkle
+rare color|I want a vermilion kite|kite|vermilion
+rare color|Give me an ochre vase|vase|ochre
+compound color|I want a light green sofa|sofa|light green
+compound color|I want a navy blue jacket|jacket|navy blue
+rare object|I want a red samovar|samovar|red
+rare object|I want a yellow theodolite|theodolite|yellow
+rare object|I want a black ocarina|ocarina|black
+rare object|I want a white astrolabe|astrolabe|white
+rare object|I want a samovar|samovar|
+invented object|I want a green zorblat|zorblat|green
+invented object|I want a zorblat|zorblat|
+invented color|I want a blorple car|car|blorple
+invented both|I want a blorple zorblat|zorblat|blorple
+multi-word object|I want a red fire truck|fire truck|red
+multi-word object|I want a coffee table|coffee table|
+ambiguous|I want an orange|orange|
+ambiguous|I want an orange shirt|shirt|orange
+ambiguous|I want a gold ring|ring|gold
+no color|I need a new laptop|laptop|
+no color|Can I have a big dog?|dog|
+other phrasing|The sofa should be grey|sofa|grey
+other phrasing|A purple umbrella, please|umbrella|purple
+other phrasing|My favorite is the pink one with wheels, the scooter|scooter|pink
+no object|I like blue||blue
+no object|hello there||
+no object|How are you today?||
+no object|asdf qwer zxcv||
+typo|I want a bleu car|car|bleu

@@ -38,20 +38,35 @@ A .NET MAUI app with one feature: the user types a short sentence and an on-devi
 
 ## 4. Architecture
 
+One app project. Each feature lives under `Features/<Name>/`; there are no feature modules or class libraries.
+
 ```
-src/App/              MAUI host: Pages, Inference (runtime adapters), MauiProgram.cs
-src/Extraction.Core/  Plain net11.0: contracts, prompt, parser, extraction service, ViewModel
-tests/Extraction.Core.Tests/
+src/App/                     host: App, AppShell, MauiProgram, Platforms, Resources
+src/App/Features/Ai/
+  Pages/                     XAML views
+  ViewModels/                screen state and commands
+  UseCases/ (+ Interfaces/)  one user intention each, with the rules on its input
+  Services/ (+ Interfaces/)  prompt, model-answer parsing, mapping to DTOs
+  Providers/ (+ Interfaces/) runtime adapters and model files
+  Models/                    domain rules
+  Dto/                       what crosses to the ViewModel
+  Exceptions/
+  AiRegistration.cs          the feature's DI entry point
+tests/App.Tests/Features/Ai/ mirrors the feature folders
 ```
 
-Dependencies point inward: `App → Extraction.Core`. `Extraction.Core` never references MAUI or ONNX Runtime, so it is testable on any machine.
+Clean Architecture with MVVM:
 
-Two contracts define the boundaries:
+- Dependencies point inward: Pages/ViewModels → UseCases → Services → Providers. `Models` depend on nothing.
+- A layer reaches the next one only through its interface. Every UseCase, Service and Provider has one in the matching `Interfaces/` folder, and DI registers by interface. Static helpers beside them (prompt, parser, model file list) are not injected and need none.
+- ViewModels depend only on UseCases or Services and receive DTOs, never domain types. Business rules never live in ViewModels or code-behind.
+- Namespaces follow folders. A folder exists only when something is in it.
 
-- `ITextGenerator`: prompt in, raw text out. **The only runtime-specific seam.** Switching runtimes means one new implementation and one DI registration.
-- `IExtractionService`: sentence in, `ExtractionResult(Object, Color)` out. The only thing the ViewModel knows.
+`ITextGenerator` (prompt in, raw text out) is **the only runtime-specific seam**. Switching runtimes means one new Provider and one DI registration.
 
-Do not add layers, projects or patterns (repositories, mediator, factories) that this single feature does not need.
+`App.csproj` targets `net11.0-android` and `net11.0`. The second one leaves out platform code (host, pages, DI wiring, runtime adapter), so unit tests need no Android toolchain.
+
+A new feature is a new folder under `Features/` with its own `Register<Name>()`. Do not add projects or patterns (repositories, mediator, factories) that no feature needs.
 
 ## 5. Model output handling
 
@@ -60,13 +75,18 @@ Model output is untrusted text.
 1. The prompt asks for JSON with exactly `object` and `color`.
 2. The parser tolerates surrounding text and takes the first valid JSON object.
 3. **Grounding check:** a value is kept only if it appears in the user's sentence (case-insensitive, whole word). Otherwise it is empty.
-4. Unparseable output yields empty fields and a visible message. It never crashes and never shows raw model text as a result.
+4. **Color check:** a grounded `color` is kept only if its last word is a known color name ("navy blue" passes, "new" does not). Grounding proves a word is there, not that it is a color.
+5. Unparseable output yields empty fields and a visible message. It never crashes and never shows raw model text as a result.
 
 ## 6. Code rules
 
-- Constructor injection with primary constructors. Services sit behind interfaces.
-- Registrations live in `Register*()` extension methods called from `MauiProgram.cs`.
-- No business logic in code-behind. ViewModels depend only on services.
+- Constructor injection with primary constructors.
+- `MauiProgram.cs` calls one `Register<Feature>()` per feature, which calls `RegisterViewModels/Pages/Services/UseCases/Providers`.
+- Lifetimes: ViewModel, Page and UseCase transient; Service and Provider singleton.
+- Pages are registered in DI and have a Shell route (a `ShellContent` in `AppShell.xaml` for a root page).
+- Async commands set `IsBusy` and reset it in `finally`; the page shows a busy indicator bound to it.
+- XAML: colors and styles come from resources, never inline values; 2-space indentation.
+- C#: file-scoped namespaces, `_camelCase` private fields, braces always, short methods. `.editorconfig` records the style.
 - Model loading and inference run off the UI thread and accept a `CancellationToken`.
 - Nullable enabled, no new warnings, no unused `using` directives.
 - Code, comments, commits and documentation in English.
@@ -79,7 +99,8 @@ Model output is untrusted text.
 
 ## 8. Testing
 
-- Unit tests cover the parser, the grounding check and the extraction service (with a fake `ITextGenerator`), including the three examples in §1 and malformed output.
+- xUnit and NSubstitute. Names are `MethodName_Scenario_ExpectedResult`; bodies are Arrange, Act, Assert.
+- Unit tests cover the parser, the grounding check, the extraction service (with a fake `ITextGenerator`), the use case and the ViewModel, including the three examples in §1 and malformed output.
 - Inference on the device is verified manually and shown in the video. CI does not download the model.
 
 ## 9. Definition of done

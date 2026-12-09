@@ -1,6 +1,14 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-	<application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"></application>
-	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-	<uses-permission android:name="android.permission.INTERNET" />
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+	<application android:allowBackup="false" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true">
+		<!-- ONNX Runtime and GenAI ship telemetry enabled; extraction must stay offline (spec FR-9). -->
+		<provider android:name="ai.onnxruntime.TelemetryInitializer"
+		          android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+		          tools:node="remove" />
+		<provider android:name="ai.onnxruntime.genai.TelemetryInitializer"
+		          android:authorities="${applicationId}.onnxruntime_genai_telemetry_initializer"
+		          tools:node="remove" />
+	</application>
+	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+	<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 </manifest>

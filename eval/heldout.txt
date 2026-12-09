@@ -1,0 +1,22 @@
+# Held-out set: written before it was ever run. Do not tune on it; replace sentences you tune on.
+# group|sentence|expected object|expected color
+common|I would like a red bicycle|bicycle|red
+common|Please bring me a green cup|cup|green
+common|Show me the black shoes|shoes|black
+common|We are looking for a white fridge|fridge|white
+compound|I want a dark blue sweater|sweater|dark blue
+compound|She wants a pale pink scarf|scarf|pale pink
+less common color|I want a turquoise lamp|lamp|turquoise
+less common color|Find me a burgundy armchair|armchair|burgundy
+unlisted color|I want a cerise handbag|handbag|cerise
+no color|I want a wooden table|table|
+no color|Do you have a cheap phone?|phone|
+no color|I am looking for an old guitar|guitar|
+no color|Bring me two chairs|chairs|
+multi-word object|I need a silver tea pot|tea pot|silver
+multi-word object|Can you find a washing machine?|washing machine|
+other phrasing|The door must be yellow|door|yellow
+other phrasing|Helmet, orange, size medium|helmet|orange
+neither|Thank you very much||
+neither|What time is it?||
+neither|See you tomorrow||
